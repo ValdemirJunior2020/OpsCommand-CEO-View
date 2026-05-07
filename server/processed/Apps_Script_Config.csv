@@ -1,0 +1,2 @@
+config_key,config_value,description,required,source_file,source_tab,source_row,source_grain,imported_at,report_date,vendor_normalized,include_in_analysis,exclude_reason,data_quality_flag,confidence_score,formula_used,notes
+SPREADSHEET_ID,Set in Apps Script Properties or active spreadsheet,Google Sheet source of truth ID,True,system,Code.gs,1,config,2026-05-07T15:37:27Z,,Unknown,True,,directional,0.7,,

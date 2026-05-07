@@ -1,0 +1,1 @@
+agent_name,agent_id,vendor,schedule_date,paid_hours,paid_hours_capped,break_time,lunch_time,schedule_coverage,source_file,source_tab,source_row,source_grain,imported_at,report_date,vendor_normalized,include_in_analysis,exclude_reason,data_quality_flag,confidence_score,formula_used,notes

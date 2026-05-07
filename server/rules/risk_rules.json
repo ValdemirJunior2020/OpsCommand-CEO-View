@@ -1,0 +1,18 @@
+{
+  "risk_points": {
+    "available_pct_above_threshold": 20,
+    "break_pct_above_threshold": 20,
+    "offline_pct_above_threshold": 20,
+    "phone_pct_below_threshold": 20,
+    "tableau_agent_not_in_roster": 15,
+    "scheduled_missing_from_tableau": 15,
+    "missing_source_proof": 10
+  },
+  "risk_levels": {
+    "0-29": "Healthy",
+    "30-54": "Needs Review",
+    "55-79": "High Risk",
+    "80-100": "Critical"
+  },
+  "warning": "This is a coaching and validation signal, not a final disciplinary conclusion."
+}

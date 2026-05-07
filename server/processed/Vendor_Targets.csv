@@ -1,0 +1,6 @@
+vendor,target_phone_pct,max_available_pct,max_break_pct,max_offline_pct,target_calls_per_phone_hour,source_file,source_tab,source_row,source_grain,imported_at,report_date,vendor_normalized,include_in_analysis,exclude_reason,data_quality_flag,confidence_score,formula_used,notes
+Buwelo,0.55,0.3,0.18,0.2,6,system,rules/vendor_targets.json,1,vendor_rule,2026-05-07T15:37:27Z,,Buwelo,True,,directional,0.75,configurable threshold,Default targets; replace with approved vendor contract rules.
+WNS,0.55,0.3,0.18,0.2,6,system,rules/vendor_targets.json,1,vendor_rule,2026-05-07T15:37:27Z,,WNS,True,,directional,0.75,configurable threshold,Default targets; replace with approved vendor contract rules.
+Concentrix,0.55,0.3,0.18,0.2,6,system,rules/vendor_targets.json,1,vendor_rule,2026-05-07T15:37:27Z,,Concentrix,True,,directional,0.75,configurable threshold,Default targets; replace with approved vendor contract rules.
+TEP,0.55,0.3,0.18,0.2,6,system,rules/vendor_targets.json,1,vendor_rule,2026-05-07T15:37:27Z,,TEP,True,,directional,0.75,configurable threshold,Default targets; replace with approved vendor contract rules.
+Telus,0.55,0.3,0.18,0.2,6,system,rules/vendor_targets.json,1,vendor_rule,2026-05-07T15:37:27Z,,Telus,True,,directional,0.75,configurable threshold,Default targets; replace with approved vendor contract rules.

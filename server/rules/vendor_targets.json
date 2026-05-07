@@ -1,0 +1,10 @@
+{
+  "default_targets": {
+    "target_phone_pct": 0.55,
+    "max_available_pct": 0.30,
+    "max_break_pct": 0.18,
+    "max_offline_pct": 0.20,
+    "target_calls_per_phone_hour": 6
+  },
+  "leadership_warning": "These are default operational review thresholds. Replace with approved vendor contract and WFM policy targets."
+}
