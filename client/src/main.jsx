@@ -51,10 +51,6 @@ const APPS_SCRIPT_URL =
 const GOOGLE_SHEET_URL =
   'https://docs.google.com/spreadsheets/d/1Uy-G9Xw4IWfC5KSMIrs4eU5wPHSjzMSYhNUeAtXD7oI/edit?gid=1260461975#gid=1260461975'
 
-// /client/src/main.jsx
-
-// /client/src/main.jsx
-
 const LOADING_GIF_URL =
   'https://media1.tenor.com/m/NxdqTS524pYAAAAC/go-birds.gif'
 
@@ -459,7 +455,7 @@ function ExecutivePage({ data, reload }) {
       <UploadPanel reload={reload} />
 
       <div className="grid4">
-        <Kpi label="Total Agents" value={s.total_agents ?? 0} sub="Roster source of truth" />
+        <Kpi label="Total Agents" value={s.total_agents ?? 0} sub="Agents Master roster count" />
 
         <Kpi label="Answered Calls" value={formatWhole(s.answered_calls)} sub="Service calls answered" />
 
@@ -1018,6 +1014,8 @@ function normalizeDashboardData(data) {
   const utilizationStatus = data.Utilization_Agent_Status || []
   const outbound = data.Outbound_Calls || []
 
+  const rosterAgentCount = countRosterAgents(agents)
+
   const risks =
     agentUtilization.length > 0
       ? agentUtilization
@@ -1056,7 +1054,11 @@ function normalizeDashboardData(data) {
 
   return {
     summary: {
-      total_agents: uniqueCount(agentUtilization, 'agent_name') || agents.length,
+      total_agents:
+        rosterAgentCount > 0
+          ? rosterAgentCount
+          : uniqueCount(agentUtilization, 'agent_name'),
+
       phone_hours: phoneHours,
       available_hours: availableHours,
       break_hours: breakHours,
@@ -1231,7 +1233,7 @@ function buildPageStats(active, payload) {
   if (active === 'Vendor Command Center') {
     return [
       { label: 'Vendors', value: vendors.length, sub: 'Vendors loaded' },
-      { label: 'Total Agents', value: summary.total_agents || 0, sub: 'Roster agents' },
+      { label: 'Total Agents', value: summary.total_agents || 0, sub: 'Agents Master roster count' },
       { label: 'Phone Hours', value: formatOneDecimal(summary.phone_hours), sub: 'On Call hours' },
       { label: 'Break Hours', value: formatOneDecimal(summary.break_hours), sub: 'Break hours', critical: true },
     ]
@@ -1375,6 +1377,41 @@ function uniqueCount(rows, key) {
   return values.size
 }
 
+function countRosterAgents(rows = []) {
+  return rows.filter((row) => {
+    const agentName = String(
+      row.agent_name ||
+        row.name ||
+        row.full_name ||
+        row.Agent ||
+        row['Agent Name'] ||
+        ''
+    ).trim()
+
+    const agentId = String(
+      row.agent_id ||
+        row.hp_id ||
+        row.id ||
+        row.Agent_ID ||
+        row['Agent ID'] ||
+        ''
+    ).trim()
+
+    const status = String(row.status || row.Status || '').trim().toLowerCase()
+
+    const hasAgentIdentity = agentName.length > 0 || agentId.length > 0
+    const isNotTotalRow =
+      agentName.toLowerCase() !== 'total' &&
+      agentName.toLowerCase() !== 'grand total' &&
+      agentId.toLowerCase() !== 'total' &&
+      agentId.toLowerCase() !== 'grand total'
+
+    const isNotBlankStatus = status !== 'blank'
+
+    return hasAgentIdentity && isNotTotalRow && isNotBlankStatus
+  }).length
+}
+
 function formatOneDecimal(value) {
   const number = Number(value || 0)
   return number.toFixed(1)
@@ -1454,8 +1491,7 @@ function App() {
     <div className="app">
       <Sidebar active={active} setActive={setActive} />
 
-      
-<main className="mainWithEaglesBg">
+      <main className="mainWithEaglesBg">
         <div className="top">
           <div>
             <span className="eyebrow">Operations Quality + WFM Assurance</span>
