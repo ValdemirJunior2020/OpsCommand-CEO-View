@@ -822,3 +822,23 @@ tbody tr td:last-child {
     flex-direction: column;
   }
 }
+
+/* /client/src/styles.css */
+
+/* Smaller Go Birds loading GIF */
+.loadingCard img {
+  width: 115px !important;
+  height: 115px !important;
+  object-fit: cover !important;
+  border-radius: 18px !important;
+  box-shadow:
+    0 14px 38px rgba(0, 0, 0, 0.35),
+    0 0 22px rgba(34, 211, 238, 0.22) !important;
+}
+
+@media (max-width: 720px) {
+  .loadingCard img {
+    width: 95px !important;
+    height: 95px !important;
+  }
+}

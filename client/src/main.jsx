@@ -51,8 +51,27 @@ const APPS_SCRIPT_URL =
 const GOOGLE_SHEET_URL =
   'https://docs.google.com/spreadsheets/d/1Uy-G9Xw4IWfC5KSMIrs4eU5wPHSjzMSYhNUeAtXD7oI/edit?gid=1260461975#gid=1260461975'
 
+// /client/src/main.jsx
+
+// /client/src/main.jsx
+
 const LOADING_GIF_URL =
-  'https://media3.giphy.com/media/v1.Y2lkPTc5MGI3NjExbXZwbGNtNzI3NnVxd3NmdG10aHRiYjdpbTgxNmR5N2ZldjN6bXIyNCZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/nXf7yRHNGFPMOV79uz/giphy.gif'
+  'https://media1.tenor.com/m/NxdqTS524pYAAAAC/go-birds.gif'
+
+const LOADING_MESSAGES = [
+  'Reading Jim’s utilization view… Go Birds! 🦅',
+  'Checking Available time… making sure nobody is running prevent defense. 🏈',
+  'Reviewing On Break time… challenge flag ready if needed. 🚩',
+  'Loading On Call, Offline, and Outbound data… moving the chains. 🔥',
+  'Checking queue pressure… no abandoned-call trick plays allowed. 📞',
+  'Reading the opscommand Google Sheet… Eagles offense is warming up. 🦅📊',
+  'Looking for break-time abuse… the referee is watching. 👀🚩',
+  'Building the CEO view… touchdown drive in progress. 🏆',
+  'Checking vendor performance… every yard matters. 💪',
+  'Validating data quality… false starts will be flagged. 🧾🚩',
+  'Protecting leadership from bad data… strong defense wins games. 🛡️🦅',
+  'Preparing Jim’s dashboard… Philly energy loading. 💚🦅',
+]
 
 const COLORS = {
   yellow: '#fde68a',
@@ -296,8 +315,6 @@ function SourceButton() {
     </a>
   )
 }
-
-// /client/src/main.jsx
 
 function DateRangePill({ range }) {
   if (!range || !range.hasDates) {
@@ -1397,6 +1414,32 @@ function formatCell(value) {
   return String(value)
 }
 
+function LoadingScreen() {
+  const [messageIndex, setMessageIndex] = useState(0)
+
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setMessageIndex((current) => (current + 1) % LOADING_MESSAGES.length)
+    }, 4000)
+
+    return () => clearInterval(timer)
+  }, [])
+
+  return (
+    <div className="loadingScreen">
+      <div className="loadingCard">
+        <img src={LOADING_GIF_URL} alt="Loading OpsCommand CEO View" />
+
+        <div className="loadingText">
+          <span className="loadingEyebrow">OpsCommand is warming up 🦅</span>
+          <h2>Loading CEO View</h2>
+          <p>{LOADING_MESSAGES[messageIndex]}</p>
+        </div>
+      </div>
+    </div>
+  )
+}
+
 function App() {
   const { data, loading, error, load } = useData()
   const [active, setActive] = useState('CEO Executive Summary')
@@ -1425,13 +1468,7 @@ function App() {
           </div>
         </div>
 
-        {loading && (
-          <div className="loadingScreen">
-            <img src={LOADING_GIF_URL} alt="Loading OpsCommand CEO View" />
-            <h2>Loading OpsCommand CEO View</h2>
-            <p>Reading utilization, break time, on-call time, logged-out time, and outbound phone data...</p>
-          </div>
-        )}
+        {loading && <LoadingScreen />}
 
         {error && <div className="warning">{error}</div>}
 
