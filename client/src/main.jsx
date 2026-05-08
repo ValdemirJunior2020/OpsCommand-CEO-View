@@ -79,7 +79,7 @@ const sections = [
   ['AUX / Break / Available / Offline', 'Status mix from utilization reporting.', Layers3, ''],
   ['Break Time Risk', 'Review possible On Break abuse patterns.', AlertTriangle, ''],
   ['Available But Not Getting Calls', 'Available time reviewed with business context.', ShieldAlert, 'NEW'],
-  ['Offline During Scheduled Time', 'Offline/logged-out behavior review.', Bot, ''],
+  ['Logged Out / Offline Review', 'Offline/logged-out behavior review.', Bot, ''],
   ['Routing / Skill Assignment Risk', 'Possible routing/skill issue when availability stays high.', BrainCircuit, ''],
   ['Data Quality & Trust Score', 'Confidence, missing data, and validation notes.', CheckCircle2, ''],
   ['Google Sheet Sync Center', 'Google Sheet operational data source.', FileSpreadsheet, 'NEW'],
@@ -106,7 +106,7 @@ const pageConfig = {
     action: 'Use this page to ask vendors why break, offline, or available time is high.',
   },
   'Jim Utilization Scope': {
-    tab: 'Utilization_Daily',
+    tab: 'Agent_Utilization_Summary',
     title: 'Jim Utilization Scope',
     subtitle: 'The exact scope Jim asked for: Available, On Break, On Call, Logged Out, and Outbound.',
     primary:
@@ -114,7 +114,7 @@ const pageConfig = {
     action: 'Use this page to review whether agents are spending too much time On Break.',
   },
   'Agent Balance & Queue Risk': {
-    tab: 'Agent_Balance_Risk',
+    tab: 'Agent_Utilization_Summary',
     title: 'Agent Balance & Queue Risk',
     subtitle: 'Agent-level utilization behavior and coaching signals.',
     primary:
@@ -146,7 +146,7 @@ const pageConfig = {
     action: 'Use this page to find missing IDs, unmapped agents, duplicate IDs, and roster gaps.',
   },
   'Agent Drilldown': {
-    tab: 'Agent_Balance_Risk',
+    tab: 'Agent_Utilization_Summary',
     title: 'Agent Drilldown',
     subtitle: 'Agent-level review with Google Sheet source proof.',
     primary: 'This page is for reviewing one agent at a time using the source data.',
@@ -162,7 +162,7 @@ const pageConfig = {
       'Use this page when an agent has low inbound phone time but may have outbound activity.',
   },
   'AUX / Break / Available / Offline': {
-    tab: 'Utilization_Agent_Status',
+    tab: 'Agent_Utilization_Summary',
     title: 'AUX / Break / Available / Offline',
     subtitle: 'Status mix from utilization reporting.',
     primary:
@@ -170,30 +170,30 @@ const pageConfig = {
     action: 'Use this page to understand the status mix before blaming an agent.',
   },
   'Break Time Risk': {
-    tab: 'Break_Time_Risk',
+    tab: 'Break_Risk_Review',
     title: 'Break Time Risk',
     subtitle: 'Main abuse review signal requested by Jim.',
     primary: 'This page focuses on agents with high On Break time or high Break percentage.',
     action: 'Validate lunch, coaching, meetings, training, and approved exceptions before action.',
   },
   'Available But Not Getting Calls': {
-    tab: 'Available_Routing_Risk',
+    tab: 'Agent_Utilization_Summary',
     title: 'Available But Not Getting Calls',
     subtitle: 'Available time reviewed with business context.',
     primary:
       'This page shows agents with high Available time. High Available is not automatically bad, especially overnight.',
     action: 'Review call volume, time of day, routing, skill assignment, and queue setup.',
   },
-  'Offline During Scheduled Time': {
-    tab: 'Offline_Risk',
-    title: 'Offline During Scheduled Time',
+  'Logged Out / Offline Review': {
+    tab: 'Agent_Utilization_Summary',
+    title: 'Logged Out / Offline Review',
     subtitle: 'Offline or logged-out time review.',
     primary:
-      'This page shows Offline or Logged Out behavior so leadership can validate whether the agent was expected to be working.',
-    action: 'Validate schedule, system issues, vendor notes, and approved exceptions.',
+      'This page shows Offline or Logged Out behavior from utilization reporting. It does not prove schedule abuse unless schedule/billable-hours data is provided.',
+    action: 'Validate schedule, system issues, vendor notes, and approved exceptions before action.',
   },
   'Routing / Skill Assignment Risk': {
-    tab: 'Available_Routing_Risk',
+    tab: 'Agent_Utilization_Summary',
     title: 'Routing / Skill Assignment Risk',
     subtitle: 'Possible routing issue when agents are Available but not getting calls.',
     primary:
@@ -211,7 +211,7 @@ const pageConfig = {
     tab: 'Apps_Script_Config',
     title: 'Google Sheet Sync Center',
     subtitle: 'Google Sheet connection, tabs, endpoints, and exports.',
-    primary: 'This page confirms the dashboard is connected to the Opscommand Google Sheet.',
+    primary: 'This page confirms the dashboard is connected to the opscommand Google Sheet.',
     action: 'Use this page to test the Apps Script endpoint and open the source sheet.',
   },
   'Leadership Recommendations': {
@@ -223,7 +223,7 @@ const pageConfig = {
     action: 'Use this page for meeting notes and vendor follow-ups.',
   },
   'Raw Data Explorer': {
-    tab: 'Utilization_Daily',
+    tab: 'Agent_Utilization_Summary',
     title: 'Raw Data Explorer',
     subtitle: 'Review normalized rows with source proof.',
     primary: 'This page lets you review the underlying rows feeding the dashboard.',
@@ -294,6 +294,42 @@ function SourceButton() {
     >
       <HelpCircle size={16} /> Where is this data coming from?
     </a>
+  )
+}
+
+// /client/src/main.jsx
+
+function DateRangePill({ range }) {
+  if (!range || !range.hasDates) {
+    return (
+      <div className="datePill datePillEmpty">
+        <span className="datePillLabel">Date Range:</span>
+        <span className="datePillValueEmpty">No report-date rows yet</span>
+      </div>
+    )
+  }
+
+  const label = String(range.label || '')
+  const parts = label.includes('→')
+    ? label.split('→').map((part) => part.trim())
+    : [label]
+
+  return (
+    <div className="datePill">
+      <span className="datePillLabel">Date Range:</span>
+
+      {parts.length === 2 ? (
+        <span className="dateRangeGroup">
+          <span className="datePillDate">{parts[0]}</span>
+          <span className="datePillArrow">→</span>
+          <span className="datePillDate">{parts[1]}</span>
+        </span>
+      ) : (
+        <span className="dateRangeGroup">
+          <span className="datePillDate">{parts[0]}</span>
+        </span>
+      )}
+    </div>
   )
 }
 
@@ -371,7 +407,10 @@ function UploadPanel({ reload }) {
 
       const json = await response.json()
       setMsg(json.message || 'Uploaded')
-      reload()
+
+      if (typeof reload === 'function') {
+        reload()
+      }
     } catch (error) {
       setMsg(error.message || 'Upload failed')
     }
@@ -405,11 +444,7 @@ function ExecutivePage({ data, reload }) {
       <div className="grid4">
         <Kpi label="Total Agents" value={s.total_agents ?? 0} sub="Roster source of truth" />
 
-        <Kpi
-          label="Answered Calls"
-          value={formatWhole(s.answered_calls)}
-          sub="Service calls answered"
-        />
+        <Kpi label="Answered Calls" value={formatWhole(s.answered_calls)} sub="Service calls answered" />
 
         <Kpi
           label="Abandoned Calls"
@@ -586,7 +621,11 @@ function renderPageVisual(active, payload) {
     )
   }
 
-  if (active === 'AUX / Break / Available / Offline' || active === 'Jim Utilization Scope') {
+  if (
+    active === 'AUX / Break / Available / Offline' ||
+    active === 'Jim Utilization Scope' ||
+    active === 'Logged Out / Offline Review'
+  ) {
     return (
       <Card title="Utilization Status Mix">
         <ResponsiveContainer width="100%" height={340}>
@@ -648,7 +687,7 @@ function renderPageTable(active, payload) {
     active === 'Agent Drilldown' ||
     active === 'Break Time Risk' ||
     active === 'Available But Not Getting Calls' ||
-    active === 'Offline During Scheduled Time' ||
+    active === 'Logged Out / Offline Review' ||
     active === 'Routing / Skill Assignment Risk'
   ) {
     return <RiskTable rows={risks} />
@@ -753,7 +792,8 @@ function RiskTable({ rows = [] }) {
                 <td>{row.vendor_normalized || row.vendor || 'Unknown'}</td>
                 <td>
                   <span className={`risk ${String(row.risk_level || '').replaceAll(' ', '')}`}>
-                    {row.risk_score ?? 0} {row.risk_level || 'Review'}
+                    {row.risk_score ?? row.break_abuse_review_priority ?? 'Review'}{' '}
+                    {row.risk_level || row.review_signal || ''}
                   </span>
                 </td>
                 <td>{pct(row.phone_pct || row.phone_percent)}</td>
@@ -797,6 +837,7 @@ function ExplainRisk({ row }) {
             <p>
               {row.detected ||
                 row.what_was_detected ||
+                row.review_signal ||
                 'The utilization pattern shows high break time, high availability, low on-call time, offline time, or a source mapping issue.'}
             </p>
 
@@ -873,25 +914,21 @@ function SyncCenter() {
 
   const tabs = [
     'Agents_Master',
+    'Agent_Utilization_Summary',
+    'Break_Risk_Review',
     'Utilization_Daily',
     'Utilization_Hourly',
     'Utilization_Agent_Status',
     'Outbound_Calls',
     'Service_Calls_Hourly',
     'Service_Calls_Daily',
-    'Service_Agent_Overview',
     'Service_Queue_Summary',
-    'Schedule_Master',
-    'Schedule_Daily',
-    'Billable_Hours',
-    'Mapping_Coverage',
-    'Agent_Balance_Risk',
     'Queue_Pressure_Risk',
+    'Agent_Balance_Risk',
     'Break_Time_Risk',
     'Available_Routing_Risk',
     'Offline_Risk',
     'Vendor_Targets',
-    'Vendor_Filter_Rules',
     'Data_Source_Guide',
     'Data_Quality_Audit',
     'Import_History',
@@ -957,13 +994,23 @@ function normalizeDashboardData(data) {
   if (data.summary || data.agent_risk || data.vendor) return data
 
   const agents = data.Agents_Master || []
-  const utilizationDaily = data.Utilization_Daily || []
+  const agentUtilization = data.Agent_Utilization_Summary || []
+  const breakRiskReview = data.Break_Risk_Review || []
+  const utilizationDaily = agentUtilization.length > 0 ? agentUtilization : data.Utilization_Daily || []
   const utilizationHourly = data.Utilization_Hourly || []
   const utilizationStatus = data.Utilization_Agent_Status || []
   const outbound = data.Outbound_Calls || []
-  const risks = data.Agent_Balance_Risk || data.Break_Time_Risk || []
 
-  const vendors = data.Vendor_Summary || []
+  const risks =
+    agentUtilization.length > 0
+      ? agentUtilization
+      : data.Agent_Balance_Risk?.length > 0
+        ? data.Agent_Balance_Risk
+        : breakRiskReview.length > 0
+          ? breakRiskReview
+          : data.Break_Time_Risk || []
+
+  const vendors = buildVendorSummaryFromRows(data.Vendor_Summary || [], agentUtilization)
 
   const queue =
     data.Queue_Pressure_Risk?.length > 0
@@ -974,7 +1021,11 @@ function normalizeDashboardData(data) {
 
   const serviceHourly = data.Service_Calls_Hourly || []
 
-  const phoneHours = sum(utilizationDaily, 'on_call_hours') || sum(utilizationHourly, 'on_call_hours')
+  const phoneHours =
+    sum(utilizationDaily, 'on_call_hours') ||
+    sum(utilizationDaily, 'phone_hours') ||
+    sum(utilizationHourly, 'on_call_hours')
+
   const availableHours = sum(utilizationDaily, 'available_hours') || sum(utilizationHourly, 'available_hours')
   const breakHours = sum(utilizationDaily, 'break_hours') || sum(utilizationHourly, 'break_hours')
   const offlineHours = sum(utilizationDaily, 'offline_hours') || sum(utilizationHourly, 'offline_hours')
@@ -988,7 +1039,7 @@ function normalizeDashboardData(data) {
 
   return {
     summary: {
-      total_agents: agents.length,
+      total_agents: uniqueCount(agentUtilization, 'agent_name') || agents.length,
       phone_hours: phoneHours,
       available_hours: availableHours,
       break_hours: breakHours,
@@ -1001,19 +1052,64 @@ function normalizeDashboardData(data) {
       abandonment_rate: abandonmentRate,
     },
     agents,
+    agent_utilization: agentUtilization,
+    break_risk_review: breakRiskReview,
     utilization_daily: utilizationDaily,
     utilization_hourly: utilizationHourly,
     utilization_status: utilizationStatus,
     outbound,
     agent_risk: risks,
-    vendor: vendors.map((row) => ({
-      ...row,
-      vendor: row.vendor || row.vendor_normalized,
-      risk_score: Number(row.vendor_risk_score || row.risk_score || row.break_percent || 0),
-    })),
+    vendor: vendors,
     queue_pressure: queue,
     service_calls_hourly: serviceHourly,
   }
+}
+
+function buildVendorSummaryFromRows(vendorRows = [], agentRows = []) {
+  if (vendorRows.length > 0) {
+    return vendorRows.map((row) => ({
+      ...row,
+      vendor: row.vendor || row.vendor_normalized,
+      risk_score: Number(row.vendor_risk_score || row.risk_score || row.break_percent || 0),
+    }))
+  }
+
+  const grouped = {}
+
+  agentRows.forEach((row) => {
+    const vendor = row.vendor_normalized || row.vendor || 'Unknown'
+
+    if (!grouped[vendor]) {
+      grouped[vendor] = {
+        vendor,
+        vendor_normalized: vendor,
+        agents: new Set(),
+        on_call_hours: 0,
+        available_hours: 0,
+        break_hours: 0,
+        offline_hours: 0,
+        logged_hours: 0,
+      }
+    }
+
+    grouped[vendor].agents.add(row.agent_name || row.agent_id || Math.random())
+    grouped[vendor].on_call_hours += Number(row.on_call_hours || row.phone_hours || 0)
+    grouped[vendor].available_hours += Number(row.available_hours || 0)
+    grouped[vendor].break_hours += Number(row.break_hours || 0)
+    grouped[vendor].offline_hours += Number(row.offline_hours || 0)
+    grouped[vendor].logged_hours += Number(row.logged_hours || 0)
+  })
+
+  return Object.values(grouped).map((row) => {
+    const breakPercent = row.logged_hours > 0 ? row.break_hours / row.logged_hours : 0
+
+    return {
+      ...row,
+      roster_agents: row.agents.size,
+      risk_score: Math.round(breakPercent * 100),
+      break_percent: breakPercent,
+    }
+  })
 }
 
 function getRowsForPage(active, rawData, normalized) {
@@ -1025,27 +1121,22 @@ function getRowsForPage(active, rawData, normalized) {
   if (rawData[config.tab] && rawData[config.tab].length > 0) return rawData[config.tab]
 
   if (active === 'Abandonment + Offered Calls' || active === 'Queue Pressure Intelligence') {
-    if (rawData.Queue_Pressure_Risk && rawData.Queue_Pressure_Risk.length > 0) {
-      return rawData.Queue_Pressure_Risk
-    }
-
-    if (rawData.Service_Calls_Hourly && rawData.Service_Calls_Hourly.length > 0) {
-      return rawData.Service_Calls_Hourly
-    }
+    if (rawData.Queue_Pressure_Risk && rawData.Queue_Pressure_Risk.length > 0) return rawData.Queue_Pressure_Risk
+    if (rawData.Service_Calls_Hourly && rawData.Service_Calls_Hourly.length > 0) return rawData.Service_Calls_Hourly
   }
 
   const fallbacks = {
-    'Jim Utilization Scope': normalized.utilization_daily,
-    'Agent Balance & Queue Risk': normalized.agent_risk,
+    'Jim Utilization Scope': rawData.Agent_Utilization_Summary || normalized.utilization_daily,
+    'Agent Balance & Queue Risk': rawData.Agent_Utilization_Summary || normalized.agent_risk,
     'Queue Pressure Intelligence': normalized.queue_pressure,
     'Abandonment + Offered Calls': normalized.queue_pressure,
-    'Agent Drilldown': normalized.agent_risk,
+    'Agent Drilldown': rawData.Agent_Utilization_Summary || normalized.agent_risk,
     'Outbound Phone Time': normalized.outbound,
-    'AUX / Break / Available / Offline': normalized.utilization_daily,
-    'Break Time Risk': normalized.agent_risk,
-    'Available But Not Getting Calls': normalized.agent_risk,
-    'Offline During Scheduled Time': normalized.agent_risk,
-    'Routing / Skill Assignment Risk': normalized.agent_risk,
+    'AUX / Break / Available / Offline': rawData.Agent_Utilization_Summary || normalized.utilization_daily,
+    'Break Time Risk': rawData.Break_Risk_Review || normalized.agent_risk,
+    'Available But Not Getting Calls': rawData.Agent_Utilization_Summary || normalized.agent_risk,
+    'Logged Out / Offline Review': rawData.Agent_Utilization_Summary || normalized.agent_risk,
+    'Routing / Skill Assignment Risk': rawData.Agent_Utilization_Summary || normalized.agent_risk,
     'Vendor Command Center': normalized.vendor,
   }
 
@@ -1072,22 +1163,14 @@ function buildPageStats(active, payload) {
     const abandonmentRate = offeredCalls > 0 ? abandonedCalls / offeredCalls : 0
 
     return [
-      {
-        label: 'Answered Calls',
-        value: formatWhole(answeredCalls),
-        sub: 'Calls answered from Service Calls Hourly',
-      },
+      { label: 'Answered Calls', value: formatWhole(answeredCalls), sub: 'Calls answered from Service Calls Hourly' },
       {
         label: 'Abandoned Calls',
         value: formatWhole(abandonedCalls),
         sub: 'Calls abandoned from Service Calls Hourly',
         critical: true,
       },
-      {
-        label: 'Offered Calls',
-        value: formatWhole(offeredCalls),
-        sub: 'Answered + Abandoned',
-      },
+      { label: 'Offered Calls', value: formatWhole(offeredCalls), sub: 'Answered + Abandoned' },
       {
         label: 'Abandonment Rate',
         value: `${(abandonmentRate * 100).toFixed(2)}%`,
@@ -1097,7 +1180,7 @@ function buildPageStats(active, payload) {
     ]
   }
 
-  if (active === 'Jim Utilization Scope') {
+  if (active === 'Jim Utilization Scope' || active === 'AUX / Break / Available / Offline') {
     return [
       { label: 'Phone Hours', value: formatOneDecimal(summary.phone_hours), sub: 'On Call minutes divided by 60' },
       { label: 'Available Hours', value: formatOneDecimal(summary.available_hours), sub: 'Available minutes divided by 60' },
@@ -1109,7 +1192,11 @@ function buildPageStats(active, payload) {
   if (active === 'Outbound Phone Time') {
     return [
       { label: 'Outbound Rows', value: outbound.length, sub: 'Outbound records' },
-      { label: 'Outbound Hours', value: formatOneDecimal(summary.outbound_phone_hours), sub: 'Outbound minutes divided by 60' },
+      {
+        label: 'Outbound Hours',
+        value: formatOneDecimal(summary.outbound_phone_hours),
+        sub: 'Outbound minutes divided by 60',
+      },
       { label: 'Outbound Calls', value: formatWhole(summary.outbound_answered_calls), sub: 'Outbound answered calls' },
       { label: 'Source', value: 'Sheet', sub: 'Outbound Calls tab' },
     ]
@@ -1134,6 +1221,104 @@ function buildPageStats(active, payload) {
   }
 
   return defaultStats
+}
+
+function buildDateRangeForPage(active, rawData, normalized) {
+  if (!rawData) return { hasDates: false, label: 'No data loaded' }
+
+  const serviceRows =
+    rawData.Service_Calls_Hourly?.length > 0
+      ? rawData.Service_Calls_Hourly
+      : rawData.Queue_Pressure_Risk?.length > 0
+        ? rawData.Queue_Pressure_Risk
+        : normalized.queue_pressure || []
+
+  const utilizationRows =
+    rawData.Agent_Utilization_Summary?.length > 0
+      ? rawData.Agent_Utilization_Summary
+      : rawData.Utilization_Daily?.length > 0
+        ? rawData.Utilization_Daily
+        : normalized.utilization_daily || []
+
+  const breakRows =
+    rawData.Break_Risk_Review?.length > 0
+      ? rawData.Break_Risk_Review
+      : rawData.Break_Time_Risk?.length > 0
+        ? rawData.Break_Time_Risk
+        : normalized.agent_risk || []
+
+  const outboundRows = rawData.Outbound_Calls || normalized.outbound || []
+
+  const pageRows = {
+    'CEO Executive Summary': [...serviceRows, ...utilizationRows, ...outboundRows],
+    'Vendor Command Center': [...utilizationRows, ...outboundRows],
+    'Jim Utilization Scope': utilizationRows,
+    'Agent Balance & Queue Risk': utilizationRows,
+    'Queue Pressure Intelligence': serviceRows,
+    'Abandonment + Offered Calls': serviceRows,
+    'Mapping Coverage': rawData.Mapping_Coverage || [],
+    'Agent Drilldown': utilizationRows,
+    'Outbound Phone Time': outboundRows,
+    'AUX / Break / Available / Offline': utilizationRows,
+    'Break Time Risk': breakRows,
+    'Available But Not Getting Calls': utilizationRows,
+    'Logged Out / Offline Review': utilizationRows,
+    'Routing / Skill Assignment Risk': utilizationRows,
+    'Data Quality & Trust Score': rawData.Data_Quality_Audit || [],
+    'Google Sheet Sync Center': rawData.Import_History || [],
+    'Leadership Recommendations': rawData.Recommendations || [],
+    'Raw Data Explorer': utilizationRows,
+    'Export Center': rawData.Import_History || [],
+  }
+
+  const rows = pageRows[active] || getRowsForPage(active, rawData, normalized) || []
+  return getDateRangeFromRows(rows)
+}
+
+function getDateRangeFromRows(rows = []) {
+  const dates = rows
+    .map((row) => parseDashboardDate(row.report_date || row.schedule_date || row.date))
+    .filter(Boolean)
+    .sort((a, b) => a.getTime() - b.getTime())
+
+  if (dates.length === 0) return { hasDates: false, label: 'No report-date rows yet' }
+
+  const start = dates[0]
+  const end = dates[dates.length - 1]
+
+  return {
+    hasDates: true,
+    start,
+    end,
+    label:
+      start.toDateString() === end.toDateString()
+        ? formatDashboardDate(start)
+        : `${formatDashboardDate(start)} → ${formatDashboardDate(end)}`,
+  }
+}
+
+function parseDashboardDate(value) {
+  if (!value) return null
+
+  if (value instanceof Date && !Number.isNaN(value.getTime())) return value
+
+  const text = String(value).trim()
+  if (!text) return null
+
+  const cleaned = text.replace(' 00:00:00', '').replace('T00:00:00', '')
+  const parsed = new Date(cleaned)
+
+  if (!Number.isNaN(parsed.getTime()) && parsed.getFullYear() >= 2000) return parsed
+
+  return null
+}
+
+function formatDashboardDate(dateValue) {
+  return dateValue.toLocaleDateString('en-US', {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+  })
 }
 
 function prepareQueueChartRows(rows = []) {
@@ -1162,6 +1347,15 @@ function formatHourFromRow(row) {
 
 function sum(rows, key) {
   return rows.reduce((total, row) => total + Number(row[key] || 0), 0)
+}
+
+function uniqueCount(rows, key) {
+  const values = new Set()
+  rows.forEach((row) => {
+    const value = String(row[key] || '').trim()
+    if (value) values.add(value)
+  })
+  return values.size
 }
 
 function formatOneDecimal(value) {
@@ -1207,6 +1401,12 @@ function App() {
   const { data, loading, error, load } = useData()
   const [active, setActive] = useState('CEO Executive Summary')
 
+  const normalizedForDates = useMemo(() => normalizeDashboardData(data), [data])
+  const activeDateRange = useMemo(
+    () => buildDateRangeForPage(active, data, normalizedForDates),
+    [active, data, normalizedForDates]
+  )
+
   return (
     <div className="app">
       <Sidebar active={active} setActive={setActive} />
@@ -1219,7 +1419,10 @@ function App() {
             <p className="pageSubtitle">{pageConfig[active]?.subtitle || ''}</p>
           </div>
 
-          <div className="sourcePill">Source: opscommand Google Sheet</div>
+          <div className="topPills">
+            <div className="sourcePill">Source: opscommand Google Sheet</div>
+            <DateRangePill range={activeDateRange} />
+          </div>
         </div>
 
         {loading && (
