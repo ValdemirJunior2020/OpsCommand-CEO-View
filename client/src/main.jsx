@@ -1454,7 +1454,8 @@ function App() {
     <div className="app">
       <Sidebar active={active} setActive={setActive} />
 
-      <main>
+      
+<main className="mainWithEaglesBg">
         <div className="top">
           <div>
             <span className="eyebrow">Operations Quality + WFM Assurance</span>
